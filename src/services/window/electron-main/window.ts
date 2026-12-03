@@ -2,6 +2,7 @@ import * as path from 'node:path'
 import { app, BrowserWindow } from 'electron'
 import { isDev, isMac, isWin } from '@/base/electron-main/env'
 import { WindowStateManager } from '@/services/windowState/electron-main/windowState'
+import { registerArticleImageReferers } from './article-image-referers'
 
 export class Window {
   window: BrowserWindow | null = null
@@ -67,8 +68,10 @@ export class Window {
       }
     })
 
-    if (isDev && process.env.ELECTRON_RENDERER_URL) {
-      this.window.loadURL(process.env.ELECTRON_RENDERER_URL)
+    const devRendererUrl = isDev ? process.env.ELECTRON_RENDERER_URL : undefined
+    registerArticleImageReferers(this.window.webContents, devRendererUrl)
+    if (devRendererUrl) {
+      this.window.loadURL(devRendererUrl)
     } else {
       this.window.loadFile(path.join(__dirname, '../renderer/index.html'))
     }
