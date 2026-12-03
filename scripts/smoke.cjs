@@ -69,6 +69,7 @@ if (!process.versions.electron) {
             theme: 'blue', fontSize: 18, appliedTheme: 'blue', dark: true, savedIcon: true,
           })
           console.log('Data directory, theme, appearance, article font size and stored feed icon restored after restarting Electron')
+          await require('./refresh-smoke.cjs')(contents)
           app.exit(0)
           return
         }

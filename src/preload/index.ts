@@ -3,6 +3,8 @@ import { OpenDialogOptions } from '@/types/common'
 
 export type Listener = (...args: any[]) => void
 
+window.addEventListener('online', () => ipcRenderer.send('reader:online'))
+
 contextBridge.exposeInMainWorld('yikan', {
   fetch: (ch: string, data?: any, revision?: number) => ipcRenderer.invoke(ch, data, revision),
 

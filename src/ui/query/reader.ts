@@ -167,6 +167,7 @@ export function useRefreshFeeds() {
   const keys = readerKeys(revision)
   return useMutation({
     mutationKey: [...keys.all, 'refresh'],
+    networkMode: 'always',
     mutationFn: () => feedService.refreshAll(revision),
     meta: { inlineError: true },
     onSuccess: () => client.invalidateQueries({ queryKey: keys.all }),
