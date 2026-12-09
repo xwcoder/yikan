@@ -190,15 +190,18 @@
   "settings": {
     "appearance": {
       "title": "外观",
+      "mode": "明暗模式",
       "light": "浅色",
       "dark": "深色",
       "auto": "跟随系统"
     },
     "theme": {
-      "title": "主题",
+      "title": "主题色",
       "neutralGroup": "中性色",
       "colorGroup": "彩色"
     },
+    "general": "通用",
+    "storage": "存储",
     "locale": {
       "title": "语言"
     },
@@ -216,8 +219,7 @@
       "applyBtn": "应用",
       "applying": "正在应用…",
       "applied": "已应用数据目录。"
-    },
-    "description": "除数据目录外，设置的更改会自动保存。"
+    }
   },
   "update": {
     "install": "更新到 {{version}} 并重启",

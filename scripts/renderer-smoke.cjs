@@ -77,10 +77,19 @@ module.exports = async function rendererSmoke(contents, nativeTheme) {
     await new Promise(resolve => setTimeout(resolve, 200))
     fs.writeFileSync(path.join(dir, `${name}.png`), (await contents.capturePage()).toPNG())
   }
+  const openSettingsSelect = async (id) => {
+    await run(`document.getElementById(${JSON.stringify(id)}).focus()`)
+    await press('Enter')
+    await wait('document.activeElement.matches("[role=option]")')
+  }
+  const waitForLanguage = (locale) => wait(`document.documentElement.lang === "${locale}"
+    && !document.querySelector("[role=listbox]") && document.activeElement.matches("#settings-locale")`)
   const chooseLanguage = async (locale) => {
     await wait('document.querySelector("[data-settings-body]")?.ariaBusy === "false"')
-    await click(`[role=radio][value="${locale}"]`)
-    await wait(`document.documentElement.lang === "${locale}" && document.querySelector('[role=radio][value="${locale}"]').ariaChecked === 'true'`)
+    await openSettingsSelect('settings-locale')
+    await run(`document.querySelector('[role=option][lang="${locale}"]').focus()`)
+    await press('Enter')
+    await waitForLanguage(locale)
   }
   const subscriptionMenu = '[aria-label="Manage subscriptions"]'
   const openSubscriptionMenu = async () => {
@@ -95,11 +104,6 @@ module.exports = async function rendererSmoke(contents, nativeTheme) {
     contents.getOwnerBrowserWindow().focus()
     contents.focus()
     await wait('document.hasFocus()')
-  }
-  const openThemes = async () => {
-    await run('document.querySelector("#settings-theme").focus()')
-    await press('Enter')
-    await wait('document.activeElement.matches("[role=option]")')
   }
   const pickTheme = async (id, key) => {
     const option = `[role=option]:has([data-theme="${id}"])`
@@ -138,7 +142,7 @@ module.exports = async function rendererSmoke(contents, nativeTheme) {
   contents.session.enableNetworkEmulation({ offline: true })
   try {
     assert.equal(await run('document.querySelector("#settings-theme").textContent.trim()'), 'Neutral')
-    await openThemes()
+    await openSettingsSelect('settings-theme')
     const catalog = await run(`Array.from(document.querySelectorAll('[role=option] [data-theme]'), swatch => swatch.dataset.theme)`)
     assert.deepEqual(catalog, [
       'neutral', 'stone', 'zinc', 'mauve', 'olive', 'mist', 'taupe',
@@ -151,10 +155,10 @@ module.exports = async function rendererSmoke(contents, nativeTheme) {
     lightBlue = await primaryToken()
     assert.equal(lightBlue, bluePreview)
     assert.notEqual(lightBlue, neutralPrimary)
-    await openThemes()
+    await openSettingsSelect('settings-theme')
     await pickTheme('neutral')
     assert.equal(await primaryToken(), neutralPrimary)
-    await openThemes()
+    await openSettingsSelect('settings-theme')
     await pickTheme('blue', 'b')
     const settingsPath = path.join(process.env.YIKAN_SMOKE_USER_DATA, 'settings.json')
     assert.equal(JSON.parse(fs.readFileSync(settingsPath, 'utf8')).theme, 'blue')
@@ -178,7 +182,7 @@ module.exports = async function rendererSmoke(contents, nativeTheme) {
   await chooseLanguage('zh-CN')
   assert.ok((await run('document.body.textContent')).includes('跟随系统'))
   await snapshot('settings-dark-zh')
-  await openThemes()
+  await openSettingsSelect('settings-theme')
   assert.deepEqual(await run('Array.from(document.querySelectorAll("[data-slot=select-label]"), label => label.textContent)'), ['中性色', '彩色'])
   await snapshot('settings-theme-menu-zh')
   await press('Escape')
@@ -191,12 +195,14 @@ module.exports = async function rendererSmoke(contents, nativeTheme) {
   assert.equal(await run('document.documentElement.dataset.theme'), 'blue')
   assert.ok((await run('document.body.textContent')).includes('未读'))
   await click('[data-settings-trigger]')
-  await wait('document.querySelector(\'[role=radio][value="zh-CN"]\')?.ariaChecked === "true"')
+  await wait('document.querySelector("#settings-locale")?.textContent.trim() === "简体中文"')
   await focusWindow()
-  await run('document.querySelector(\'[role=radio][value="zh-CN"]\').focus()')
-  contents.sendInputEvent({ type: 'keyDown', keyCode: 'Right' })
-  await wait('document.documentElement.lang === "en-US" && document.activeElement.matches(\'[role=radio][value="en-US"][aria-checked=true]\')')
-  contents.sendInputEvent({ type: 'keyUp', keyCode: 'Right' })
+  await openSettingsSelect('settings-locale')
+  contents.sendInputEvent({ type: 'keyDown', keyCode: 'Down' })
+  await wait('document.activeElement.matches(\'[role=option][lang="en-US"]\')')
+  contents.sendInputEvent({ type: 'keyUp', keyCode: 'Down' })
+  await press('Enter')
+  await waitForLanguage('en-US')
   await click('[role=dialog] > button[aria-label=Close]')
   await wait('!document.querySelector("[role=dialog]")')
   await require('./settings-modal-smoke.cjs')(contents, { run, wait, click, press, snapshot })

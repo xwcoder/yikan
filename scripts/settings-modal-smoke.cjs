@@ -21,6 +21,10 @@ module.exports = async function settingsModalSmoke(contents, { run, wait, click,
     assert.equal(await run('document.querySelector("aside").getBoundingClientRect().left'), 0)
     assert.ok(await run('document.querySelector("[data-settings-trigger]").getBoundingClientRect().bottom <= innerHeight'))
     await open()
+    assert.deepEqual(await run('Array.from(document.querySelectorAll("[data-settings-body] section > h3"), heading => heading.textContent)'), [
+      'Appearance', 'General', 'Storage',
+    ])
+    assert.equal(await run('document.querySelector("[role=dialog] [data-slot=dialog-description]")'), null)
     const geometry = await run(`(() => {
       const rect = selector => document.querySelector(selector).getBoundingClientRect()
       const modal = rect('[role=dialog]')

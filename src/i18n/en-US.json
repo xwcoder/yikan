@@ -190,15 +190,18 @@
   "settings": {
     "appearance": {
       "title": "Appearance",
+      "mode": "Mode",
       "light": "Light",
       "dark": "Dark",
       "auto": "System"
     },
     "theme": {
-      "title": "Theme",
+      "title": "Color theme",
       "neutralGroup": "Neutral colors",
       "colorGroup": "Colors"
     },
+    "general": "General",
+    "storage": "Storage",
     "locale": {
       "title": "Language"
     },
@@ -216,8 +219,7 @@
       "applyBtn": "Apply",
       "applying": "Applying…",
       "applied": "Data directory applied."
-    },
-    "description": "Changes are saved automatically, except for the data directory."
+    }
   },
   "update": {
     "install": "Update to {{version}} and restart",
