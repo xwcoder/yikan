@@ -1,4 +1,5 @@
 import { DatabaseClient } from '@/base/node/database'
+import { legacyZhihuHotUrl, zhihuHotUrl } from '@/base/common/feed-url'
 
 export const articleSortOrder = "COALESCE(unixepoch(pubTime, 'subsec'), unixepoch(createTime, 'subsec')) DESC, id ASC"
 
@@ -88,6 +89,13 @@ export async function initReaderSchema(db: DatabaseClient) {
         await db.exec(`ALTER TABLE feeds ADD COLUMN ${name} ${definition}`)
       }
     }
+    // Reset validators for the full ranking. Keep both feed IDs if both URLs are already stored.
+    await db.run(`
+      UPDATE feeds SET
+        url = CASE WHEN EXISTS (SELECT 1 FROM feeds WHERE url = ?) THEN url ELSE ? END,
+        etag = NULL, lastModified = NULL
+      WHERE url = ?
+    `, zhihuHotUrl, zhihuHotUrl, legacyZhihuHotUrl)
     await migrateArticles(db)
     await normalizeLegacyPublicationTimes(db)
     await db.exec(`

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test, TestContext } from 'node:test'
+import { legacyZhihuHotUrl, zhihuHotUrl } from '../src/base/common/feed-url'
 import { createDatabaseClient } from '../src/base/node/database'
 import { openDatabase } from '../src/base/node/sqlite'
 import { initReaderSchema } from '../src/services/reader/electron-main/schema'
@@ -156,6 +157,41 @@ test('legacy migration retains IDs/state and adopts the original row on first re
   await articles.upsert([article('without-url-1'), article('without-url-2')])
   await initReaderSchema(db)
   assert.equal((await articles.find({ tab: 'all', page: 1, size: 50 })).count, 3)
+})
+
+test('the Zhihu hot URL upgrade preserves the feed and article state and clears old validators', async (context) => {
+  const { db, articles } = await setup(context)
+  await db.run('UPDATE feeds SET url = ?, etag = ?, lastModified = ? WHERE id = 1', legacyZhihuHotUrl, 'old', 'old')
+  await articles.upsert(article('previous-hot-topic'))
+  const { rows: [saved] } = await articles.find({ tab: 1, page: 1, size: 50 })
+  await articles.markRead([saved.id!], 1)
+  await articles.starred(saved.id!, 1)
+
+  await initReaderSchema(db)
+
+  assert.deepEqual(await db.get('SELECT url, etag, lastModified FROM feeds WHERE id = 1'), {
+    url: zhihuHotUrl, etag: null, lastModified: null,
+  })
+  const existing = await articles.getById(saved.id!)
+  assert.equal(existing?.feedId, 1)
+  assert.equal(existing?.read, 1)
+  assert.equal(existing?.starred, 1)
+  await db.run('UPDATE feeds SET etag = ? WHERE id = 1', 'current')
+  await initReaderSchema(db)
+  assert.equal((await db.get('SELECT etag FROM feeds WHERE id = 1'))?.etag, 'current')
+})
+
+test('the Zhihu hot URL upgrade preserves both subscriptions if the limited URL was already added', async (context) => {
+  const { db } = await setup(context)
+  await db.run('UPDATE feeds SET url = ?, etag = ? WHERE id = 1', legacyZhihuHotUrl, 'full')
+  await db.run('INSERT INTO feeds(id, url, title, etag) VALUES (2, ?, ?, ?)', zhihuHotUrl, 'Limited', 'limited')
+
+  await initReaderSchema(db)
+
+  assert.deepEqual(await db.all('SELECT id, url, etag FROM feeds ORDER BY id'), [
+    { id: 1, url: legacyZhihuHotUrl, etag: null },
+    { id: 2, url: zhihuHotUrl, etag: 'limited' },
+  ])
 })
 
 test('lower quality refreshes preserve the stored body and its base while same quality revisions update both', async (context) => {

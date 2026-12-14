@@ -3,7 +3,7 @@ import {
 } from '@/services/db/electron-main/db'
 import { push } from '@/services/push/electron-main/push'
 import { Feed } from '@/types/reader'
-import { equivalentFeedUrls, feedUrlKey } from '@/base/common/feed-url'
+import { equivalentFeedUrls, feedRequestUrl, feedUrlKey } from '@/base/common/feed-url'
 import { registerFeedIcon } from './feed-icon'
 
 export type FeedToRefresh = Pick<Feed, 'url' | 'etag' | 'lastModified'> & {
@@ -74,7 +74,7 @@ export const importSubscriptions = (feeds: readonly Feed[]) => transaction(async
     const previous = byUrl.get(key)
     if (!previous?.subscribed) {
       // eslint-disable-next-line no-await-in-loop -- Each activation resolves duplicates in the same import.
-      const saved = await upsert({ ...feed, url: previous?.url ?? feed.url })
+      const saved = await upsert({ ...feed, url: previous?.url ?? feedRequestUrl(feed.url) })
       byUrl.set(key, { url: saved.url, subscribed: 1 })
       added.push(saved)
     }

@@ -1,3 +1,5 @@
+import { zhihuHotUrl } from './feed-url'
+
 export type RecommendedFeed = {
   id: string
   title: string
@@ -282,7 +284,7 @@ export const recommendedGroups: readonly { id: string; feeds: readonly Recommend
       {
         id: 'zhihuHot',
         title: '知乎热榜',
-        url: 'https://rsshub.mt.cd/zhihu/hot',
+        url: zhihuHotUrl,
         language: 'zh-CN',
         icon: 'zhihu',
       },

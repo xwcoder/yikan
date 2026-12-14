@@ -1,4 +1,5 @@
 import { Feed } from '@/types/reader'
+import { feedRequestUrl, zhihuHotLimit, zhihuHotUrl } from '@/base/common/feed-url'
 import { httpUrl } from '@/base/common/url'
 import { readBody } from '@/base/node/http-body'
 import { decodeXml } from '@/base/node/xml-encoding'
@@ -50,6 +51,7 @@ async function modifiedResponse(response: Response, url: string, maxBytes: numbe
   const feed: Feed = {
     ...parsed,
     url,
+    items: url === zhihuHotUrl ? parsed.items?.slice(0, zhihuHotLimit) : parsed.items,
     etag: response.headers.get('etag') ?? undefined,
     lastModified: response.headers.get('last-modified') ?? undefined,
   }
@@ -102,8 +104,9 @@ async function requestFeed(url: string, options: FetchOptions): Promise<FetchRes
 }
 
 export async function fetchFeed(input: string, options: FetchOptions = {}): Promise<FetchResult> {
-  const url = httpUrl(input)
-  if (!url) throw new FeedError('format', 'Feed URL must use HTTP or HTTPS')
+  const normalized = httpUrl(input)
+  if (!normalized) throw new FeedError('format', 'Feed URL must use HTTP or HTTPS')
+  const url = feedRequestUrl(normalized)
   const cached = cache.get(url)
   if (
     !options.force

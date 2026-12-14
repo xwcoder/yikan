@@ -39,6 +39,32 @@ test('preflight/import reuse a short-lived result and receive independent copies
   assert.equal(request.mock.callCount(), 2)
 })
 
+test('Zhihu hot requests use the first ten ranked entries through either subscription URL', async () => {
+  const legacyUrl = 'https://rsshub.mt.cd/zhihu/hot'
+  const limitedUrl = `${legacyUrl}?limit=10`
+  const customUrl = `${legacyUrl}?limit=3`
+  const entries = Array.from({ length: 12 }, (_, index) => `Rank ${index + 1}`)
+  const items = entries.map((title) => `<item><title>${title}</title><guid>${title}</guid></item>`).join('')
+  const ranking = `<rss version="2.0"><channel><title>Zhihu Hot</title>${items}</channel></rss>`
+  const requestedUrls: string[] = []
+  mock.method(globalThis, 'fetch', async (url: Parameters<typeof fetch>[0]) => {
+    requestedUrls.push(String(url))
+    return new Response(ranking)
+  })
+
+  const preview = await parseURL(legacyUrl)
+  assert.equal(preview.url, limitedUrl)
+  assert.deepEqual(preview.items?.map(({ title }) => title), entries.slice(0, 10))
+  assert.equal((await parseURL(limitedUrl)).items?.length, 10)
+  assert.deepEqual(requestedUrls, [limitedUrl], 'Both addresses share the same response cache')
+
+  const refreshed = await fetchFeed(legacyUrl, { force: true })
+  assert.equal(refreshed.status, 'modified')
+  assert.equal(refreshed.feed.items?.length, 10)
+  await parseURL(customUrl)
+  assert.deepEqual(requestedUrls, [limitedUrl, limitedUrl, customUrl])
+})
+
 test('conditional requests send validators and accept an empty HTTP 304', async () => {
   const request = mock.method(
     globalThis,
