@@ -14,7 +14,7 @@ export type FeedRow = {
   phase: 'active' | 'pending' | 'confirmed' | 'leaving'
 }
 
-function SidebarFeedIcon({ icon }: Pick<Feed, 'icon'>) {
+export function SidebarFeedIcon({ icon }: Pick<Feed, 'icon'>) {
   return icon
     ? <img src={icon} alt="" className="size-4 shrink-0 rounded-sm object-contain" />
     : <Rss className="shrink-0 text-muted-foreground" />

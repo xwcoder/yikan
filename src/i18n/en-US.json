@@ -168,6 +168,7 @@
       "title": "Keyboard shortcuts",
       "keys": {
         "sw": "Toggle shortcuts help",
+        "stats": "Open or close statistics",
         "gi": "Go to Unread",
         "gs": "Go to Starred",
         "ga": "Go to All",
@@ -185,6 +186,30 @@
         "fontIncrease": "Increase font size while reading",
         "fontDecrease": "Decrease font size while reading"
       }
+    }
+  },
+  "stats": {
+    "title": "Statistics",
+    "articles_one": "{{count}} article",
+    "articles_other": "{{count}} articles",
+    "feeds": {
+      "title": "Subscriptions",
+      "description": "{{range}} · New articles per day, by fetch time",
+      "total": "Articles",
+      "dailyAverage": "Daily average",
+      "activeFeeds": "Feeds with new articles",
+      "sort": "Sort by",
+      "sortBy": {
+        "total": "Total",
+        "name": "Name"
+      },
+      "legend": "Per day",
+      "allFeeds": "All",
+      "rangeTotal_one": "{{count}} day",
+      "rangeTotal_other": "{{count}} days",
+      "open_one": "{{title}}, {{count}} article, view articles",
+      "open_other": "{{title}}, {{count}} articles, view articles",
+      "empty": "No subscriptions yet."
     }
   },
   "settings": {

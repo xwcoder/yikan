@@ -7,6 +7,7 @@ import { LocalizedDialogClose } from '@/ui/components/localized-dialog-close'
 
 const shortcuts = [
   ['?', 'sw'],
+  ['t', 'stats'],
   ['g i', 'gi'],
   ['g s', 'gs'],
   ['g a', 'ga'],

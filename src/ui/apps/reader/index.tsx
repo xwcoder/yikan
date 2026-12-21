@@ -4,15 +4,17 @@ import SidePanel from './SidePanel'
 import Article from './MainPanel/Article'
 import List from './MainPanel/List'
 import KeyboardShortcutsPanel from './keyboard-shortcuts-panel'
-import useKeyboard from './use-keyboard'
+import useKeyboard, { ReaderPanel } from './use-keyboard'
 import SettingsDialog from '../settings'
+import StatsDialog from '../stats'
 import UpdateButton from './update-button'
 
 export default function Reader() {
   const model = useReaderModel()
-  const [showKeyboard, setShowKeyboard] = useState(false)
+  const [panel, setPanel] = useState<ReaderPanel>(null)
   const fullTextButtonRef = useRef<HTMLButtonElement | null>(null)
-  useKeyboard(model, showKeyboard, setShowKeyboard, fullTextButtonRef)
+  useKeyboard(model, panel, setPanel, fullTextButtonRef)
+  const togglePanel = (name: Exclude<ReaderPanel, null>) => (open: boolean) => setPanel(open ? name : null)
 
   return (
     <>
@@ -21,6 +23,7 @@ export default function Reader() {
           <SidePanel key={model.libraryRevision} model={model} />
           <div className="flex shrink-0 items-center gap-1 px-4 pb-4">
             <SettingsDialog />
+            <StatsDialog model={model} open={panel === 'stats'} onOpenChange={togglePanel('stats')} />
             <UpdateButton />
           </div>
         </aside>
@@ -31,7 +34,7 @@ export default function Reader() {
           </div>
         </div>
       </div>
-      <KeyboardShortcutsPanel open={showKeyboard} onOpenChange={setShowKeyboard} />
+      <KeyboardShortcutsPanel open={panel === 'help'} onOpenChange={togglePanel('help')} />
     </>
   )
 }

@@ -168,6 +168,7 @@
       "title": "快捷键",
       "keys": {
         "sw": "切换显示快捷键帮助",
+        "stats": "打开或关闭统计",
         "gi": "转到未读列表",
         "gs": "转到标星列表",
         "ga": "转到全部列表",
@@ -185,6 +186,27 @@
         "fontIncrease": "阅读时增大字号",
         "fontDecrease": "阅读时缩小字号"
       }
+    }
+  },
+  "stats": {
+    "title": "统计",
+    "articles_other": "{{count}} 篇",
+    "feeds": {
+      "title": "订阅源",
+      "description": "{{range}} · 按抓取时间统计每天新增的文章",
+      "total": "文章总数",
+      "dailyAverage": "日均篇数",
+      "activeFeeds": "有新文章的订阅源",
+      "sort": "排序方式",
+      "sortBy": {
+        "total": "按总数",
+        "name": "按名称"
+      },
+      "legend": "每日篇数",
+      "allFeeds": "全部",
+      "rangeTotal_other": "{{count}} 天",
+      "open_other": "{{title}}，{{count}} 篇，查看文章",
+      "empty": "还没有订阅源。"
     }
   },
   "settings": {

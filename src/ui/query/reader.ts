@@ -4,6 +4,7 @@ import {
 import { feedUrlKey } from '@/base/common/feed-url'
 import * as feedService from '@/services/reader/browser/feed'
 import * as articleService from '@/services/reader/browser/article'
+import * as statsService from '@/services/reader/browser/stats'
 import { useReaderStore } from '@/ui/store/reader'
 import {
   ArticleDetail, ArticleFilter, ArticleListItem, ArticlePage, Feed, FeedTransferAction,
@@ -19,6 +20,7 @@ export const readerKeys = (revision: number) => {
     articles: [...all, 'articles'] as const,
     details: [...all, 'article'] as const,
     article: (id: number | null) => [...all, 'article', id] as const,
+    feedActivity: (days: number) => [...all, 'stats', 'feeds', days] as const,
   }
 }
 
@@ -31,6 +33,11 @@ export const unreadCountOptions = (revision: number) => queryOptions({
   queryKey: readerKeys(revision).unreadCount,
   networkMode: 'always',
   queryFn: () => articleService.countUnread(revision),
+})
+export const feedActivityOptions = (days: number, revision: number) => queryOptions({
+  queryKey: readerKeys(revision).feedActivity(days),
+  networkMode: 'always',
+  queryFn: () => statsService.feedActivity(days, revision),
 })
 export const articlesOptions = (filter: ArticleFilter, unreadVersion: number, revision: number) => queryOptions({
   queryKey: [...readerKeys(revision).articles, filter, filter.tab === 'unread' ? unreadVersion : null] as const,

@@ -12,8 +12,13 @@ function isEditing(event: KeyboardEvent) {
     || (target instanceof HTMLElement && (target.isContentEditable || !!target.closest('input, textarea, select')))
 }
 
-const shouldIgnore = (event: KeyboardEvent, showHelp: boolean) => isEditing(event)
-  || (!showHelp && !!document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]'))
+export type ReaderPanel = 'help' | 'stats' | null
+
+// Each key toggles its panel, and does nothing while another dialog is open.
+const panelShortcuts = new Map<string, Exclude<ReaderPanel, null>>([['?', 'help'], ['t', 'stats']])
+
+const shouldIgnore = (event: KeyboardEvent, panelOpen: boolean) => isEditing(event)
+  || (!panelOpen && !!document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]'))
 
 function getActions(model: ReaderModel, fullTextButton: HTMLButtonElement | null) {
   const { activeId } = useReaderStore.getState()
@@ -41,6 +46,15 @@ function getActions(model: ReaderModel, fullTextButton: HTMLButtonElement | null
   return actions
 }
 
+// Toggles a panel from its key. Returns true when the key is consumed or a panel blocks it.
+function handlePanelKey(event: KeyboardEvent, panel: ReaderPanel, setPanel: Dispatch<SetStateAction<ReaderPanel>>) {
+  const target = panelShortcuts.get(event.key)
+  if (!target) return panel !== null
+  event.preventDefault()
+  if (!event.repeat) setPanel((current) => (current === target ? null : current ?? target))
+  return true
+}
+
 async function run(action: () => unknown) {
   try {
     await action()
@@ -57,14 +71,14 @@ const shortcutKey = (sequence: string, event: KeyboardEvent) => {
 
 export default function useKeyboard(
   model: ReaderModel,
-  showHelp: boolean,
-  setHelp: Dispatch<SetStateAction<boolean>>,
+  panel: ReaderPanel,
+  setPanel: Dispatch<SetStateAction<ReaderPanel>>,
   fullTextButtonRef: RefObject<HTMLButtonElement | null>,
 ) {
   const modelRef = useRef(model)
-  const helpRef = useRef(showHelp)
+  const panelRef = useRef(panel)
   modelRef.current = model
-  helpRef.current = showHelp
+  panelRef.current = panel
 
   useEffect(() => {
     let sequence = ''
@@ -73,16 +87,14 @@ export default function useKeyboard(
       sequence = ''
     }
     const keydown = (event: KeyboardEvent) => {
-      if (shouldIgnore(event, helpRef.current)) {
+      if (shouldIgnore(event, panelRef.current !== null)) {
         clear()
         return
       }
-      if (event.key === '?') {
-        event.preventDefault()
-        setHelp((value) => !value)
+      if (handlePanelKey(event, panelRef.current, setPanel)) {
+        clear()
         return
       }
-      if (helpRef.current) return
       const key = event.key.toLowerCase()
       if (key === 'g' || key === '*') {
         sequence = key
@@ -107,5 +119,5 @@ export default function useKeyboard(
       document.removeEventListener('keydown', keydown)
       window.removeEventListener('blur', clear)
     }
-  }, [setHelp, fullTextButtonRef])
+  }, [setPanel, fullTextButtonRef])
 }

@@ -56,3 +56,9 @@ export type FeedTransferAction = 'import' | 'export'
 export type FeedTransferResult =
   | { status: 'canceled' | 'imported' | 'exported' | 'noValidFeeds' | 'noNewFeeds' | 'noFeeds' }
   | { error: 'readFile' | 'writeFile' | 'invalidOpml' | 'encoding' | 'limit' }
+
+// Article counts per subscribed feed, aligned with `days` (local YYYY-MM-DD, oldest first).
+export type FeedActivity = {
+  days: string[]
+  feeds: { feedId: number, counts: number[] }[]
+}
