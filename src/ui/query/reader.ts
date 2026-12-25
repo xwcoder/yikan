@@ -17,6 +17,7 @@ export const readerKeys = (revision: number) => {
     feeds: [...all, 'feeds'] as const,
     subscribe: [...all, 'subscribe'] as const,
     unreadCount: [...all, 'unread-count'] as const,
+    laterCount: [...all, 'later-count'] as const,
     articles: [...all, 'articles'] as const,
     details: [...all, 'article'] as const,
     article: (id: number | null) => [...all, 'article', id] as const,
@@ -33,6 +34,11 @@ export const unreadCountOptions = (revision: number) => queryOptions({
   queryKey: readerKeys(revision).unreadCount,
   networkMode: 'always',
   queryFn: () => articleService.countUnread(revision),
+})
+export const laterCountOptions = (revision: number) => queryOptions({
+  queryKey: readerKeys(revision).laterCount,
+  networkMode: 'always',
+  queryFn: () => articleService.countLater(revision),
 })
 export const feedActivityOptions = (days: number, revision: number) => queryOptions({
   queryKey: readerKeys(revision).feedActivity(days),
@@ -61,7 +67,7 @@ function updateArticles(
   client: QueryClient,
   revision: number,
   ids: number[],
-  patch: Pick<Partial<ArticleListItem>, 'read' | 'starred'>,
+  patch: Pick<Partial<ArticleListItem>, 'read' | 'starred' | 'later'>,
 ) {
   const keys = readerKeys(revision)
   const targets = new Set(ids)
@@ -243,5 +249,17 @@ export function useStarArticle() {
     meta: { libraryRevision: revision },
     mutationFn: ({ id, status }: { id: number; status: 0 | 1 }) => articleService.starred(id, status, revision),
     onSuccess: (_, { id, status }) => updateArticles(client, revision, [id], { starred: status }),
+  })
+}
+
+export function useSetArticleLater() {
+  const client = useQueryClient()
+  const revision = useReaderStore((state) => state.libraryRevision)
+  return useMutation({
+    mutationKey: [...readerKeys(revision).all, 'later'],
+    scope: { id: `reader-write:${revision}` },
+    meta: { libraryRevision: revision },
+    mutationFn: ({ id, status }: { id: number; status: 0 | 1 }) => articleService.setLater(id, status, revision),
+    onSuccess: (_, { id, status }) => updateArticles(client, revision, [id], { later: status }),
   })
 }

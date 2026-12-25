@@ -7,7 +7,7 @@ import { extractArticle } from './extract-article'
 
 const repository = createArticleRepository(database)
 export const {
-  getById, upsert, find, countUnread, starred, markRead, markFeedRead,
+  getById, upsert, find, countUnread, countLater, starred, setLater, markRead, markFeedRead,
 } = repository
 const requests = new Map<string, Promise<ArticleFullText>>()
 

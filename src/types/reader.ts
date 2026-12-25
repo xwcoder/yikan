@@ -1,4 +1,4 @@
-export type Tab = 'unread' | 'starred' | 'all'
+export type Tab = 'unread' | 'later' | 'starred' | 'all'
 
 export type ArticleListItem = {
   id?: number
@@ -9,6 +9,7 @@ export type ArticleListItem = {
   author?: string
   starred?: 0 | 1
   read?: 0 | 1
+  later?: 0 | 1
   feedId?: number
   feedTitle?: string | null
 }

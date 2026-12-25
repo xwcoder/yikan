@@ -51,6 +51,44 @@ test('distinct IDs survive empty/shared URLs; edits retain the article ID, read 
   assert.equal((await articles.find({ tab: 'all', page: 1, size: 50 })).count, 4)
 })
 
+test('read later moves articles out of the unread view and survives feed updates', async (context) => {
+  const { db, articles } = await setup(context)
+  await articles.upsert(article('saved'))
+  const page = { page: 1, size: 50 }
+  const { rows: [saved] } = await articles.find({ ...page, tab: 'unread' })
+  const id = saved.id!
+  await articles.starred(id, 1)
+  // Simulate a library from the immediately preceding schema.
+  await db.exec(`
+    DROP INDEX articles_unread_sort_time;
+    DROP INDEX articles_later_sort_time;
+    ALTER TABLE articles DROP COLUMN later;
+  `)
+  await initReaderSchema(db)
+  assert.equal((await articles.getById(id))?.later, 0)
+  assert.equal((await articles.find({ ...page, tab: 'later' })).count, 0)
+
+  await articles.setLater(id, 1)
+  await articles.upsert(article('saved', { title: 'Updated' }))
+  const later = await articles.find({ ...page, tab: 'later' })
+  assert.equal(later.count, 1)
+  assert.equal(await articles.countLater(), later.count)
+  assert.equal(later.rows[0]?.id, id)
+  assert.equal(later.rows[0]?.title, 'Updated')
+  assert.equal(later.rows[0]?.read, 0)
+  assert.equal(later.rows[0]?.starred, 1)
+  assert.equal(await articles.countUnread(), 0)
+  assert.equal((await articles.find({ ...page, tab: 'unread', retainedUnreadIds: [id] })).count, 0)
+  assert.equal((await articles.find({ ...page, tab: 'starred' })).count, 1)
+  assert.equal((await articles.find({ ...page, tab: 1 })).count, 1)
+
+  await articles.setLater(id, 0)
+  assert.equal((await articles.find({ ...page, tab: 'later' })).count, 0)
+  assert.equal(await articles.countLater(), 0)
+  assert.equal((await articles.find({ ...page, tab: 'unread' })).rows[0]?.id, id)
+  assert.equal(await articles.countUnread(), 1)
+})
+
 test('marking a feed read covers its full history and leaves later arrivals unread', async (context) => {
   const { db, articles } = await setup(context)
   await db.run("INSERT INTO feeds(id,url,title) VALUES (2,'https://example.com/another-feed','Another feed')")
@@ -142,6 +180,7 @@ test('legacy migration retains IDs/state and adopts the original row on first re
   assert.equal(await db.get('SELECT png FROM feed_icons WHERE feedId = 1'), undefined)
   const migrated = await articles.getById(7)
   assert.equal(migrated?.read, 1)
+  assert.equal(migrated?.later, 0)
   assert.equal(migrated?.pubTime, '2019-12-31T22:00:00.000Z')
   await articles.upsert(article('stable-guid', {
     url: 'https://example.com/one', content: 'Summary', contentSource: 'summary',

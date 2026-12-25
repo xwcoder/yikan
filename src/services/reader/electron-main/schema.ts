@@ -10,6 +10,7 @@ const articleColumns = `
   content TEXT NOT NULL,
   read INTEGER NOT NULL DEFAULT 0,
   starred INTEGER NOT NULL DEFAULT 0,
+  later INTEGER NOT NULL DEFAULT 0,
   pubTime TEXT,
   createTime TEXT DEFAULT CURRENT_TIMESTAMP,
   feedId INTEGER REFERENCES feeds(id) ON DELETE CASCADE,
@@ -34,6 +35,9 @@ async function migrateArticles(db: DatabaseClient) {
     }
     if (!columns.some((column) => column.name === 'contentUrl')) {
       await db.exec('ALTER TABLE articles ADD COLUMN contentUrl TEXT')
+    }
+    if (!columns.some((column) => column.name === 'later')) {
+      await db.exec('ALTER TABLE articles ADD COLUMN later INTEGER NOT NULL DEFAULT 0')
     }
     return
   }
@@ -117,7 +121,9 @@ export async function initReaderSchema(db: DatabaseClient) {
       CREATE INDEX IF NOT EXISTS articles_feed_read ON articles(feedId, read);
       DROP INDEX IF EXISTS articles_read_time;
       DROP INDEX IF EXISTS articles_starred_time;
-      CREATE INDEX IF NOT EXISTS articles_read_sort_time ON articles(read, ${articleSortOrder});
+      DROP INDEX IF EXISTS articles_read_sort_time;
+      CREATE INDEX IF NOT EXISTS articles_unread_sort_time ON articles(read, ${articleSortOrder}) WHERE later = 0;
+      CREATE INDEX IF NOT EXISTS articles_later_sort_time ON articles(${articleSortOrder}) WHERE later = 1;
       CREATE INDEX IF NOT EXISTS articles_starred_sort_time ON articles(starred, ${articleSortOrder});
     `)
   })

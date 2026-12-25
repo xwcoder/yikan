@@ -35,27 +35,32 @@ const updates = columns
 const insertSql = `INSERT INTO articles (${columns.join(',')}) VALUES (${placeholders})
   ON CONFLICT(feedId, identityKey) DO UPDATE SET ${updates}`
 const fullTextSource = "COALESCE(NULLIF(articles.contentUrl, ''), articles.url)"
-const listColumns = 'articles.id, articles.title, articles.url, externalId, pubTime, author, read, starred, feedId'
+const listColumns = 'articles.id, articles.title, articles.url, externalId, pubTime, author, read, starred, later, feedId'
+const unread = 'later = 0 AND read = 0'
+const later = 'later = 1'
 
 function validate(article: Article) {
   if (typeof article.title !== 'string' || typeof article.content !== 'string') throw new TypeError('Invalid article text')
   if (!Number.isSafeInteger(article.feedId) || article.feedId! < 1) throw new TypeError('Invalid article feed ID')
 }
 
+function unreadFilterSql(retainedUnreadIds: number[]) {
+  if (!Array.isArray(retainedUnreadIds) || retainedUnreadIds.some((id) => !Number.isSafeInteger(id) || id < 1)) {
+    throw new TypeError('Invalid retained article IDs')
+  }
+  if (retainedUnreadIds.length) {
+    return {
+      where: 'WHERE later = 0 AND (read = 0 OR articles.id IN (SELECT value FROM json_each(?)))',
+      params: [JSON.stringify(retainedUnreadIds)],
+    }
+  }
+  return { where: `WHERE ${unread}`, params: [] }
+}
+
 function filterSql(tab: ArticleFilter['tab'], retainedUnreadIds: number[]): { where: string; params: (number | string)[] } {
   if (typeof tab === 'number' && Number.isSafeInteger(tab) && tab > 0) return { where: 'WHERE feedId = ?', params: [tab] }
-  if (tab === 'unread') {
-    if (!Array.isArray(retainedUnreadIds) || retainedUnreadIds.some((id) => !Number.isSafeInteger(id) || id < 1)) {
-      throw new TypeError('Invalid retained article IDs')
-    }
-    if (retainedUnreadIds.length) {
-      return {
-        where: 'WHERE read = 0 OR articles.id IN (SELECT value FROM json_each(?))',
-        params: [JSON.stringify(retainedUnreadIds)],
-      }
-    }
-    return { where: 'WHERE read = 0', params: [] }
-  }
+  if (tab === 'unread') return unreadFilterSql(retainedUnreadIds)
+  if (tab === 'later') return { where: `WHERE ${later}`, params: [] }
   if (tab === 'starred') return { where: 'WHERE starred = 1', params: [] }
   if (tab === 'all') return { where: '', params: [] }
   throw new TypeError('Invalid article filter')
@@ -136,6 +141,11 @@ export function createArticleRepository(db: DatabaseClient) {
     })
   }
 
+  const countArticles = async (where: string, params: (number | string)[] = []) => {
+    const row = await db.get<{ count: number }>(`SELECT count(*) AS count FROM articles ${where}`, ...params)
+    return row!.count
+  }
+
   const find = async ({
     tab, page = 1, size = 50, retainedUnreadIds = [],
   }: ArticleFilter) => {
@@ -144,10 +154,7 @@ export function createArticleRepository(db: DatabaseClient) {
     }
     const { where, params } = filterSql(tab, retainedUnreadIds)
     return db.transaction(async () => {
-      const count = await db.get<{ count: number }>(
-        `SELECT count(*) AS count FROM articles ${where}`,
-        ...params,
-      )
+      const count = await countArticles(where, params)
       const rows = await db.all<ArticleListItem>(
         `SELECT ${listColumns}, (SELECT title FROM feeds WHERE feeds.id = articles.feedId) AS feedTitle
          FROM articles ${where} ORDER BY ${articleSortOrder} LIMIT ? OFFSET ?`,
@@ -155,16 +162,16 @@ export function createArticleRepository(db: DatabaseClient) {
         size,
         (page - 1) * size,
       )
-      return { count: count!.count, rows }
+      return { count, rows }
     })
   }
 
-  const countUnread = async () => {
-    const row = await db.get<{ count: number }>('SELECT count(*) AS count FROM articles WHERE read = 0')
-    return row!.count
-  }
-
   const starred = (id: number, status: 0 | 1) => db.run('UPDATE articles SET starred = ? WHERE id = ?', status, id)
+  const setLater = async (id: number, status: 0 | 1) => {
+    if (!Number.isSafeInteger(id) || id < 1) throw new TypeError('Invalid article ID')
+    if (status !== 0 && status !== 1) throw new TypeError('Invalid read later status')
+    await db.run('UPDATE articles SET later = ? WHERE id = ?', status, id)
+  }
   const markRead = (ids: number[], status: 0 | 1) => {
     if (!ids.length) return Promise.resolve()
     return db.run(
@@ -187,8 +194,10 @@ export function createArticleRepository(db: DatabaseClient) {
     saveFullText,
     upsert,
     find,
-    countUnread,
+    countUnread: () => countArticles(`WHERE ${unread}`),
+    countLater: () => countArticles(`WHERE ${later}`),
     starred,
+    setLater,
     markRead,
     markFeedRead,
   }

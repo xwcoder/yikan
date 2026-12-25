@@ -4,7 +4,7 @@ import { ReaderModel } from '@/ui/hooks/use-reader-model'
 import { Checkbox } from '@/ui/components/ui/checkbox'
 import { cn } from '@/ui/lib/utils'
 import { formatDate } from '@/ui/lib/date'
-import { StarButton } from '../../components/toolbar'
+import { ReadLaterButton, StarButton } from '../../components/toolbar'
 
 export default function Item({ model, article }: { model: ReaderModel; article: ArticleListItem }) {
   const { t, i18n } = useTranslation()
@@ -26,6 +26,7 @@ export default function Item({ model, article }: { model: ReaderModel; article: 
         onCheckedChange={() => model.toggleSelected(article.id!)}
       />
       <StarButton model={model} article={article} />
+      <ReadLaterButton model={model} article={article} />
       <button
         type="button"
         data-article-open

@@ -1,5 +1,5 @@
 import {
-  ArrowLeft, ExternalLink, Mail, MailOpen, Star,
+  ArrowLeft, ClockCheck, ClockPlus, ExternalLink, Mail, MailOpen, Star,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { readerFontSize } from '@/base/common/reader-font-size'
@@ -22,6 +22,23 @@ export function StarButton({ model, article }: { model: ReaderModel; article: Ar
       onClick={() => model.toggleStar(article.id!)}
     >
       <Star className={cn(!!article.starred && 'fill-current text-star')} />
+    </IconButton>
+  )
+}
+
+export function ReadLaterButton({ model, article }: { model: ReaderModel; article: ArticleListItem }) {
+  const { t } = useTranslation()
+  return (
+    <IconButton
+      label={t(article.later ? 'reader.action.removeLater' : 'reader.action.addLater')}
+      aria-pressed={!!article.later}
+      aria-keyshortcuts="L"
+      size="icon-sm"
+      className="aria-pressed:text-theme-emphasis"
+      disabled={model.writing}
+      onClick={() => model.toggleLater(article.id!)}
+    >
+      {article.later ? <ClockCheck /> : <ClockPlus />}
     </IconButton>
   )
 }
@@ -57,6 +74,7 @@ export function ArticleToolbar({ model }: { model: ReaderModel }) {
       </div>
       <MarkReadButton model={model} />
       {article && <StarButton model={model} article={article} />}
+      {article && <ReadLaterButton model={model} article={article} />}
       <IconButton
         label={t('reader.action.openExternal')}
         disabled={!url}

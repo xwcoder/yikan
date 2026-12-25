@@ -28,10 +28,12 @@ function getActions(model: ReaderModel, fullTextButton: HTMLButtonElement | null
     o: () => activeId !== null && model.open(activeId),
     u: model.fold,
     s: () => model.toggleStar(activeId),
+    l: () => model.toggleLater(activeId),
     v: () => model.opened && model.activeArticle && openExternal(model.activeArticle.url),
     x: () => activeId !== null && model.toggleSelected(activeId),
     m: model.toggleRead,
     gi: () => model.changeTab('unread'),
+    gl: () => model.changeTab('later'),
     gs: () => model.changeTab('starred'),
     ga: () => model.changeTab('all'),
     '*a': () => model.select(model.articles.map((article) => article.id!)),
@@ -105,7 +107,7 @@ export default function useKeyboard(
       }
       const shortcut = shortcutKey(sequence, event)
       clear()
-      if (event.repeat && (shortcut === 'f' || shortcut === 'm')) return
+      if (event.repeat && (shortcut === 'f' || shortcut === 'l' || shortcut === 'm')) return
       const action = getActions(modelRef.current, fullTextButtonRef.current)[shortcut]
       if (action) {
         event.preventDefault()

@@ -23,8 +23,11 @@ router.get('/articles', async (_, params) => {
 })
 
 router.get('/articles/unread-count', () => articleService.countUnread())
+router.get('/articles/later-count', () => articleService.countLater())
 
 router.put('/article/starred', (_, { id, status }) => articleService.starred(id, status))
+
+router.put('/article/later', (_, { id, status }) => articleService.setLater(id, status))
 
 router.put('/article/read', (_, { ids, status }) => articleService.markRead(ids, status))
 

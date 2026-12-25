@@ -1,4 +1,6 @@
-import { Inbox, Star, Newspaper } from 'lucide-react'
+import {
+  Clock, Inbox, LucideIcon, Star, Newspaper,
+} from 'lucide-react'
 import {
   useCallback, useEffect, useRef, useState,
 } from 'react'
@@ -49,13 +51,14 @@ export default function SidePanel({ model }: { model: ReaderModel }) {
   const [unsubscribeFailed, setUnsubscribeFailed] = useState(false)
   const allTab = useRef<HTMLButtonElement | null>(null)
   const removing = useRef(false)
-  const { unreadCount, unsubscribe } = model
+  const { unreadCount, laterCount, unsubscribe } = model
   const { rows, setPhase, finishExit } = useFeedRows(model.feeds.data)
-  const tabs = [
-    { tab: 'unread', Icon: Inbox },
+  const tabs: { tab: Tab; Icon: LucideIcon; count?: number }[] = [
+    { tab: 'unread', Icon: Inbox, count: unreadCount },
+    { tab: 'later', Icon: Clock, count: laterCount },
     { tab: 'starred', Icon: Star },
     { tab: 'all', Icon: Newspaper },
-  ] as const
+  ]
 
   const copy = async (url: string) => {
     setCopyFailed(false)
@@ -94,7 +97,7 @@ export default function SidePanel({ model }: { model: ReaderModel }) {
   return (
     <div className="@container flex min-h-0 flex-1 flex-col px-3 pt-3">
       <div className="shrink-0 space-y-1">
-        {tabs.map(({ tab, Icon }) => (
+        {tabs.map(({ tab, Icon, count = 0 }) => (
           <Button
             key={tab}
             ref={tab === 'all' ? allTab : undefined}
@@ -105,12 +108,12 @@ export default function SidePanel({ model }: { model: ReaderModel }) {
               'w-full justify-start px-2 aria-pressed:font-semibold aria-pressed:text-sidebar-foreground',
               'aria-pressed:bg-sidebar-current aria-pressed:hover:bg-sidebar-current aria-pressed:[&>svg]:text-theme-emphasis',
             )}
-            onClick={() => model.changeTab(tab as Tab)}
+            onClick={() => model.changeTab(tab)}
           >
             <Icon />
             {t(`reader.list.${tab}`)}
-            {tab === 'unread' && unreadCount > 0 && (
-              <span className="ml-auto text-xs tabular-nums">{unreadCount}</span>
+            {count > 0 && (
+              <span className="ml-auto text-xs tabular-nums">{count}</span>
             )}
           </Button>
         ))}

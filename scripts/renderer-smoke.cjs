@@ -11,7 +11,14 @@ module.exports = async function rendererSmoke(contents, nativeTheme) {
   const keys = (value, prefix = '') => Object.entries(value).flatMap(([key, entry]) => (
     typeof entry === 'object' ? keys(entry, `${prefix}${key}.`) : [`${prefix}${key}`]
   ))
-  assert.deepEqual(keys(en).sort(), keys(zh).sort(), 'Language files must have matching keys')
+  // English needs a singular plural form. Chinese uses the same form for every count.
+  const sharedKeys = (locale) => keys(locale).filter(key => !key.endsWith('_one')).sort()
+  assert.deepEqual(sharedKeys(en), sharedKeys(zh), 'Language files must have matching keys')
+  const enKeys = keys(en)
+  for (const key of enKeys.filter(entry => entry.endsWith('_other'))) {
+    const singular = key.replace(/_other$/, '_one')
+    assert.ok(enKeys.includes(singular), `Missing English translation for ${singular}`)
+  }
 
   const run = async (code) => {
     try { return await contents.executeJavaScript(code) }
@@ -309,6 +316,24 @@ module.exports = async function rendererSmoke(contents, nativeTheme) {
     await press('x')
     await wait('document.querySelectorAll("[data-list-item-id] [role=checkbox][data-state=checked]").length === 0')
 
+    const addLater = '[aria-label="Move to Read Later"]'
+    const removeLater = '[aria-label="Remove from Read Later"]'
+    const savedId = await run('Number(document.querySelector("[data-list-item-id]").dataset.listItemId)')
+    const savedRow = `[data-list-item-id="${savedId}"]`
+    await click(`${savedRow} ${addLater}`)
+    await wait(`!document.querySelector('${savedRow}') && document.body.textContent.includes("of 51")
+      && document.querySelector('[data-tab=later] span')?.textContent === '1'`)
+    await run('document.querySelector("[data-article-open]").focus()')
+    await press('g'); await press('l')
+    await wait(`document.querySelector("[data-tab=later]").ariaPressed === "true"
+      && document.querySelector('${savedRow} ${removeLater}')?.disabled === false`)
+    await run(`document.querySelector('${savedRow} [data-article-open]').focus()`)
+    await press('l')
+    await wait(`!document.querySelector('${savedRow}') && document.body.textContent.includes("No articles here")
+      && !document.querySelector('[data-tab=later] span')`)
+    await press('g'); await press('i')
+    await wait(`document.querySelector('${savedRow} ${addLater}') && document.body.textContent.includes("of 52")`)
+
     // Check both an uncached page request and returning to pages already in the cache.
     for (let pass = 0; pass < 2; pass += 1) {
       await click('[aria-label="Next page"]')
@@ -335,6 +360,8 @@ module.exports = async function rendererSmoke(contents, nativeTheme) {
     await wait(`document.querySelector('${focusedRow} [aria-label="Remove star"]')?.disabled === false`)
     assert.ok(await run(`!!document.querySelector('${starButton}')`), 'The first article must not be starred')
     await run(`document.querySelector('${focusedRow} [aria-label="Remove star"]').focus()`)
+    tab()
+    await wait(`document.activeElement.matches('${focusedRow} ${addLater}')`)
     tab()
     await wait(`document.activeElement.matches('${focusedRow} [data-article-open]')`)
     assert.notEqual(await run('getComputedStyle(document.activeElement).boxShadow'), 'none', 'Tab should show the title focus ring')
@@ -408,6 +435,12 @@ module.exports = async function rendererSmoke(contents, nativeTheme) {
     assert.ok(Math.abs(repeated.end - Math.min(repeated.start + 2 * pageStep, maxScroll)) <= 1,
       'Two quick presses should scroll two increments')
     await wait(`window.yikan.fetch('/reader/get/article', ${firstId}).then(article => article.read === 1)`)
+    await wait(`document.querySelector('${addLater}')?.disabled === false`)
+    await press('l')
+    await wait(`document.querySelector('${removeLater}')?.disabled === false`)
+    assert.equal(await run(`window.yikan.fetch('/reader/get/article', ${firstId}).then(article => article.later)`), 1)
+    await click(removeLater)
+    await wait(`document.querySelector('${addLater}')?.disabled === false`)
     assert.equal(await run('!!window.__rssScriptRan'), false, 'RSS markup must be sanitized')
     assert.equal(await run('document.querySelectorAll(".article-content script, .article-content [onerror]").length'), 0)
     const articleFont = 'getComputedStyle(document.querySelector(".article-content")).fontSize'
@@ -756,6 +789,7 @@ module.exports = async function rendererSmoke(contents, nativeTheme) {
     await wait(`${menuElement}.querySelector('.lucide-ellipsis') && !${rowElement}.querySelector('[data-feed-copied]')`)
     assert.equal(await run(`${menuElement}.getBoundingClientRect().width`), menuWidth)
 
+    await hover(feedButton)
     await mouseClick(menuButton)
     await wait(`document.querySelector('${feedMenu}')`)
     await mouseClick(copyButton)
@@ -833,6 +867,7 @@ module.exports = async function rendererSmoke(contents, nativeTheme) {
       assert.ok(await run(`${menuElement}.querySelector('.lucide-ellipsis') && !${leavingRow} && !${rowElement}.querySelector('.lucide-check')`))
       unsubscribeDb.exec('DROP TRIGGER reject_unsubscribe')
 
+      await hover(feedButton)
       await mouseClick(menuButton)
       await wait(`document.querySelector('${feedMenu}')`)
       unsubscribeDb.exec('BEGIN IMMEDIATE')

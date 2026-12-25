@@ -39,7 +39,9 @@ export default function List({ model }: { model: ReaderModel }) {
             <div className="flex h-full min-h-52 flex-col items-center justify-center gap-2 p-8 text-center text-muted-foreground">
               <Inbox className="mb-2 size-9 opacity-60" />
               <h2 className="font-medium text-foreground">{t('reader.list.empty')}</h2>
-              <p className="text-xs">{t('reader.list.emptyDescription')}</p>
+              <p className="text-xs">
+                {t(model.tab === 'later' ? 'reader.list.emptyLater' : 'reader.list.emptyDescription')}
+              </p>
             </div>
           )}
         </div>
