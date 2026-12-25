@@ -7,6 +7,7 @@ import { push } from '@/services/push/electron-main/push'
 import { Router } from '@/services/router/electron-main/router'
 import type { UpdateState } from '@/types/update'
 import { UpdateManager, type UpdateClient } from './update-manager'
+import { configureUpdaterVersion } from './update-version'
 
 const checkInterval = 6 * 60 * 60 * 1000
 const router = new Router({ prefix: '/update' })
@@ -26,7 +27,9 @@ function macClient(): UpdateClient | undefined {
 
 function electronClient(): UpdateClient {
   // electron-updater exposes its platform-specific singleton as a CommonJS getter.
-  const { autoUpdater } = requireMain('electron-updater') as typeof import('electron-updater')
+  const updater = requireMain('electron-updater') as typeof import('electron-updater')
+  configureUpdaterVersion(updater.AppUpdater)
+  const { autoUpdater } = updater
   autoUpdater.logger = logger
   autoUpdater.autoDownload = false
   autoUpdater.autoInstallOnAppQuit = false

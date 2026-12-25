@@ -2,7 +2,11 @@ const { execFileSync } = require('node:child_process')
 const { createPrivateKey, createPublicKey, sign } = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
-const { name, productName, version } = require('../package.json')
+const { name, productName } = require('../package.json')
+const { getReleaseVersion, macBuildVersion } = require('./release-version.cjs')
+
+const release = getReleaseVersion()
+const { version } = release
 
 const privateKey = createPrivateKey(process.env.YIKAN_UPDATE_PRIVATE_KEY ?? '')
 if (privateKey.asymmetricKeyType !== 'ed25519') throw Error('The Mac update key must be Ed25519')
@@ -14,6 +18,9 @@ const plist = path.join(output, 'mac-arm64', `${productName}.app`, 'Contents', '
 const readPlist = key => execFileSync('plutil', ['-extract', key, 'raw', '-o', '-', plist], { encoding: 'utf8' }).trim()
 if (readPlist('SUPublicEDKey') !== publicKey) throw Error('The built Mac app has a different update public key')
 const buildVersion = readPlist('CFBundleVersion')
+if (buildVersion !== macBuildVersion(release) || readPlist('CFBundleShortVersionString') !== release.date) {
+  throw Error('The built Mac app version does not match the release')
+}
 const minimumVersion = readPlist('LSMinimumSystemVersion')
 const filename = `${name}-${version}-mac-arm64.zip`
 const archive = fs.readFileSync(path.join(output, filename))

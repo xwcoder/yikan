@@ -40,7 +40,14 @@ jobs:
       - name: Check release tag
         shell: bash
         run: |
-          node -e 'if (process.env.RELEASE_TAG !== `v${require("./package.json").version}`) throw Error("Tag must match the package version")'
+          if [[ -f scripts/release-version.cjs ]]; then
+            node scripts/release-version.cjs
+          elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            node -e 'if (process.env.RELEASE_TAG !== `v${require("./package.json").version}`) throw Error("Tag must match the package version")'
+          else
+            echo '::error::Release tags require a calendar version.'
+            exit 1
+          fi
       - name: Install dependencies
         run: npm ci
       - name: Check
@@ -115,6 +122,12 @@ jobs:
             : "${YIKAN_UPDATE_PRIVATE_KEY:?Set the YIKAN_UPDATE_PRIVATE_KEY Actions secret}"
             node scripts/sign-macos-update.cjs
           fi
+      - name: Verify release version in update metadata
+        shell: bash
+        run: |
+          if [[ -f scripts/release-version.cjs ]]; then
+            node scripts/release-version.cjs --verify-metadata
+          fi
       - name: Upload release artifacts
         uses: actions/upload-artifact@v7
         with:
@@ -136,17 +149,25 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-latest
+    concurrency:
+      group: publish-release
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
         if: github.event_name == 'push'
+      - uses: actions/setup-node@v7
+        if: github.event_name == 'push'
+        with:
+          node-version-file: .nvmrc
       - uses: actions/download-artifact@v8
         with:
           pattern: release-*
           path: release-assets
           merge-multiple: true
       - name: Publish GitHub Release
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
@@ -210,10 +231,9 @@ jobs:
               --notes-file .github/release-notes.md
           fi
 
-          prerelease=false
-          if [[ "${version%%+*}" == *-* ]]; then
-            prerelease=true
-          fi
+          latest=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" \
+            --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' \
+            | node scripts/release-version.cjs --latest)
           gh release upload "$RELEASE_TAG" "${assets[@]}" --clobber
-          gh release edit "$RELEASE_TAG" --draft=false --prerelease="$prerelease" \
+          gh release edit "$RELEASE_TAG" --draft=false --prerelease=false --latest="$latest" \
             --notes-file .github/release-notes.md

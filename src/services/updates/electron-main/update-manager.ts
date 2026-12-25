@@ -1,5 +1,5 @@
-import { gt, prerelease, valid } from 'semver'
 import type { UpdateState } from '@/types/update'
+import { parseUpdateVersion } from './update-version'
 
 export type UpdateClient = {
   check: () => Promise<string | undefined>
@@ -36,7 +36,10 @@ export class UpdateManager {
   private async checkVersion() {
     const { client, currentVersion } = this.options
     const version = await client.check()
-    return version && valid(version) && !prerelease(version) && gt(version, currentVersion) ? version : undefined
+    const candidate = version && parseUpdateVersion(version)
+    const current = parseUpdateVersion(currentVersion)
+    if (!candidate || !current || candidate.prerelease.length) return undefined
+    return candidate.compare(current) > 0 ? version : undefined
   }
 
   private async refresh() {
