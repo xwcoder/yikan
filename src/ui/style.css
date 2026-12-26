@@ -129,6 +129,32 @@
   .sidebar-feed-list::after { transition: opacity 120ms ease-out; }
 }
 
+.article-reading-pane {
+  timeline-scope: --article-scroll;
+}
+
+.article-viewport {
+  scroll-timeline: --article-scroll block;
+}
+
+.article-reading-progress {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 2px;
+  pointer-events: none;
+  background: var(--theme-emphasis);
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: article-reading-progress linear both;
+  animation-duration: auto;
+  animation-timeline: --article-scroll;
+}
+
+@keyframes article-reading-progress {
+  to { transform: scaleX(1); }
+}
+
 .article-title {
   font-size: max(1.5rem, 1.625em);
 }

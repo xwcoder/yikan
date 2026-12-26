@@ -204,6 +204,15 @@ module.exports = async function rssSmoke(contents) {
 
     await clickButton('Back to list')
     await chooseArticle(third.id)
+    const articleViewport = 'document.querySelector("article").parentElement'
+    const maxArticleScroll = `(${articleViewport}.scrollHeight - ${articleViewport}.clientHeight)`
+    const readingProgress = `(() => {
+      const bar = document.querySelector('.article-reading-progress')
+      return bar.getBoundingClientRect().width / bar.parentElement.getBoundingClientRect().width
+    })()`
+    await wait(`${readingProgress} === 0`)
+    await run(`${articleViewport}.scrollTop = ${maxArticleScroll} / 2`)
+    await wait(`Math.abs(${readingProgress} - 0.5) < 0.01`)
     const presentation = await run(`(() => {
       const article = document.querySelector('.article-content')
       const styled = article.querySelector('em strong')
@@ -223,11 +232,14 @@ module.exports = async function rssSmoke(contents) {
       tableScroll: 'auto', span: 2, media: `${base}/articles/pic.png`,
     })
     await run(`document.querySelector('.article-content a').click()`)
-    assert.ok(await run(`document.querySelector('article').parentElement.scrollTop > 0`), 'Article anchor scrolls the reader')
+    await wait(`Math.abs(${articleViewport}.scrollTop - ${maxArticleScroll}) <= 1 && ${readingProgress} >= 0.99`)
+    await run(`${articleViewport}.scrollTop = ${maxArticleScroll} / 4`)
+    await wait(`Math.abs(${readingProgress} - 0.25) < 0.01`)
 
     await clickButton('Back to list')
     const secondId = idOf('urn:two')
     await chooseArticle(secondId)
+    await wait(`${maxArticleScroll} === 0 && ${readingProgress} === 0`)
     assert.equal(requests.filter(item => item.path === '/full').length, 0, 'Opening the summary does not request the original')
     await clickButton('Load full article')
     await wait('document.querySelector("article [role=status]")?.textContent.includes("load the full article")')

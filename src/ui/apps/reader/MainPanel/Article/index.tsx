@@ -52,13 +52,15 @@ export default function Article({ model, fullTextButtonRef }: {
       {model.detail.isPending || model.detail.isError ? (
         <AsyncState error={model.detail.isError} retry={() => model.detail.refetch()} />
       ) : article ? (
-        <div
-          key={article.id}
-          ref={attachArticleViewport}
-          tabIndex={-1}
-          className="reader-scrollbar min-h-0 flex-1 overflow-y-auto outline-none"
-        >
-          <Content fontSize={model.fontSize} article={article} fullTextButtonRef={fullTextButtonRef} />
+        <div key={article.id} className="article-reading-pane relative flex min-h-0 flex-1 flex-col">
+          <div
+            ref={attachArticleViewport}
+            tabIndex={-1}
+            className="article-viewport reader-scrollbar min-h-0 flex-1 overflow-y-auto outline-none"
+          >
+            <Content fontSize={model.fontSize} article={article} fullTextButtonRef={fullTextButtonRef} />
+          </div>
+          <div aria-hidden="true" className="article-reading-progress" />
         </div>
       ) : (
         <AsyncState error retry={model.fold} />
